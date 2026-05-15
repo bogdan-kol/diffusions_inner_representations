@@ -39,3 +39,15 @@ logs/
 *.pem
 *.crt
 .secrets
+
+# Large binary files — not tracked in git
+# SAE checkpoint weights (train your own or see README)
+checkpoints/
+
+# Raw activations dataset (~76 MB)
+*.h5
+*.hdf5
+
+# Generated images (output artefacts)
+generated_imgs/
+results/
