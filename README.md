@@ -25,11 +25,11 @@ dynamics of the learned features across the 8 denoising steps.
 ├── utils/
 │   └── hooks.py                # add_feature, TimedHook, and other intervention helpers
 │
-├── notebook_0.ipynb            # Data collection: activation extraction (150 prompts × 8 steps)
-├── notebook_1.ipynb            # SAE training (4 U-Net blocks)
-├── notebook_2.ipynb            # Feature analysis: temporal profiles, clustering (k=3)
-├── notebook_3.ipynb            # Qualitative interventions: visualisation
-├── notebook_4.ipynb            # Extended analysis and figures
+├── notebook_0.ipynb            # Infrastructure check: pipeline, SAE hooks, single-prompt visualisation
+├── notebook_1.ipynb            # Data collection: activation extraction (150 prompts × 8 steps → HDF5)
+├── notebook_2.ipynb            # Feature analysis: temporal metrics, noise-driven filtering
+├── notebook_3.ipynb            # Clustering: k-Means on shape-features, cluster visualisation
+├── notebook_4.ipynb            # Causal interventions: timed feature steering, visual probing
 │
 ├── compute_lpips.py            # Quantitative evaluation (LPIPS) for hypothesis H2
 ├── representatives.csv         # Per-cluster representative features (seed=42)
