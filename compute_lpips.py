@@ -128,16 +128,6 @@ def gen_baseline_with_cache(pipe, prompt):
     return out.images[0], cache
 
 
-def get_activation_map(cache, code, feature_idx):
-    """Извлекает пространственную карту активации признака на шаге 0."""
-    block = CODE_TO_BLOCK[code]
-    # cache["output"][block] shape: (1, T, C, H, W)
-    diff = cache["output"][block][:, 0] - cache["input"][block][:, 0]  # (1,C,H,W)
-    diff = diff.permute(0, 2, 3, 1)  # (1,H,W,C)
-    sae_device = next(iter(pipe_global.pipe.parameters())).device  # not ideal but works below
-    return diff, feature_idx
-
-
 # ── LPIPS ─────────────────────────────────────────────────────────────────────
 
 def pil_to_tensor(img):
@@ -149,13 +139,10 @@ def pil_to_tensor(img):
 # ── Главный цикл ──────────────────────────────────────────────────────────────
 
 def main():
-    global pipe_global
-
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Устройство: {device}")
 
     pipe, saes = load_pipeline_and_saes(device)
-    pipe_global = pipe
 
     loss_fn = lpips.LPIPS(net="vgg").to(device)
     loss_fn.eval()
