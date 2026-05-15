@@ -1,98 +1,98 @@
-# Temporal Dynamics of SAE Features in SDXL Turbo
+# Временная динамика SAE-признаков в SDXL Turbo
 
-Code for the thesis *"Interpretability of Diffusion Models via Sparse Autoencoders"*
+Код к дипломной работе *«Интерпретируемость диффузионных моделей с помощью разреженных автоэнкодеров»*
 (Богдан Колесников, 2026).
 
-The project trains Sparse Autoencoders (SAE) on intermediate U-Net activations of
-[SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo) and analyses the temporal
-dynamics of the learned features across the 8 denoising steps.
+Проект обучает разреженные автоэнкодеры (SAE) на промежуточных активациях U-Net модели
+[SDXL Turbo](https://huggingface.co/stabilityai/sdxl-turbo) и анализирует временну́ю динамику
+выученных признаков на протяжении 8 шагов денойзинга.
 
 ---
 
-## Repository structure
+## Структура репозитория
 
 ```
 .
-├── SAE/                        # Sparse Autoencoder implementation (Top-K, aux-k)
+├── SAE/                        # Реализация разреженного автоэнкодера (Top-K, aux-k)
 │   ├── sae.py
 │   ├── sae_utils.py
 │   └── dataset_iterator.py
 │
-├── SDLens/                     # Hook-based wrapper for HuggingFace diffusion pipelines
+├── SDLens/                     # Обёртка с хуками для HuggingFace диффузионных пайплайнов
 │   ├── hooked_sd_pipeline.py
 │   └── hooked_scheduler.py
 │
 ├── utils/
-│   └── hooks.py                # add_feature, TimedHook, and other intervention helpers
+│   └── hooks.py                # add_feature, TimedHook и другие вспомогательные хуки
 │
-├── notebook_0.ipynb            # Infrastructure check: pipeline, SAE hooks, single-prompt visualisation
-├── notebook_1.ipynb            # Data collection: activation extraction (150 prompts × 8 steps → HDF5)
-├── notebook_2.ipynb            # Feature analysis: temporal metrics, noise-driven filtering
-├── notebook_3.ipynb            # Clustering: k-Means on shape-features, cluster visualisation
-├── notebook_4.ipynb            # Causal interventions: timed feature steering, visual probing
+├── notebook_0.ipynb            # Проверка инфраструктуры: pipeline, хуки, визуализация на одном промпте
+├── notebook_1.ipynb            # Сбор данных: извлечение активаций (150 промптов × 8 шагов → HDF5)
+├── notebook_2.ipynb            # Анализ признаков: временны́е метрики, фильтрация шумовых фич
+├── notebook_3.ipynb            # Кластеризация: k-Means по shape-features, визуализация кластеров
+├── notebook_4.ipynb            # Каузальные интервенции: временно́е управление признаками, визуальный пробинг
 │
-├── compute_lpips.py            # Quantitative evaluation (LPIPS) for hypothesis H2
-├── representatives.csv         # Per-cluster representative features (seed=42)
-├── promts.txt                  # 150 MS-COCO-style prompts used as dataset
+├── compute_lpips.py            # Количественная оценка (LPIPS) для проверки гипотезы Г2
+├── representatives.csv         # Репрезентативные признаки по кластерам (seed=42)
+├── promts.txt                  # 150 промптов в стиле MS-COCO, использованных как датасет
 └── requirements.txt
 ```
 
-## Monitored U-Net blocks
+## Отслеживаемые блоки U-Net
 
-| Code | Full path |
-|------|-----------|
+| Код | Полный путь |
+|-----|-------------|
 | `down.2.1` | `unet.down_blocks.2.attentions.1` |
 | `mid.0`    | `unet.mid_block.attentions.0`     |
 | `up.0.0`   | `unet.up_blocks.0.attentions.0`   |
 | `up.0.1`   | `unet.up_blocks.0.attentions.1`   |
 
-## SAE configuration
+## Конфигурация SAE
 
-- Architecture: Top-K autoencoder (k=10, hidden=5120, aux-k=256)
-- Training: batch size 4096, lr=1e-4
-- Input: residual stream difference `output − input` of each attention block,
-  averaged over spatial positions
+- Архитектура: Top-K автоэнкодер (k=10, hidden=5120, aux-k=256)
+- Обучение: batch size 4096, lr=1e-4
+- Вход: разность остаточного потока `output − input` каждого блока внимания,
+  усреднённая по пространственным позициям
 
-## Reproducing
+## Воспроизведение
 
 ```bash
 pip install -r requirements.txt
 
-# 1. Collect activations
+# 1. Проверка инфраструктуры
 jupyter nbconvert --to notebook --execute notebook_0.ipynb
 
-# 2. Train SAEs (one per block)
+# 2. Сбор активаций (150 промптов × 8 шагов)
 jupyter nbconvert --to notebook --execute notebook_1.ipynb
 
-# 3. Analyse temporal profiles and cluster features
+# 3. Вычисление метрик и кластеризация
 jupyter nbconvert --to notebook --execute notebook_2.ipynb
-
-# 4. Qualitative interventions
 jupyter nbconvert --to notebook --execute notebook_3.ipynb
 
-# 5. Quantitative LPIPS evaluation (hypothesis H2)
+# 4. Каузальные интервенции
+jupyter nbconvert --to notebook --execute notebook_4.ipynb
+
+# 5. Количественная оценка LPIPS (гипотеза Г2)
 python compute_lpips.py
 ```
 
-> **Note:** SAE checkpoints (~200 MB) and the raw activations dataset (~76 MB) are not
-> tracked in git. After training you will find them under `checkpoints/` and
-> `dynamics_data_150prompts_8steps.h5` respectively.
+> **Примечание:** чекпойнты SAE (~200 МБ) и датасет активаций (~76 МБ) не хранятся в git.
+> После обучения они появятся в `checkpoints/` и `dynamics_data_150prompts_8steps.h5` соответственно.
 
-## Key results
+## Основные результаты
 
-Three temporal clusters were identified across all four blocks:
+Во всех четырёх блоках выделены три временных кластера признаков:
 
-| Cluster | Profile | Peak step |
-|---------|---------|-----------|
-| 0 | Wide late activation | ~5.3 |
-| 1 | Early sharp peak    | ~1.5 |
-| 2 | Delayed narrow peak | ~3.7 |
+| Кластер | Профиль | Пик активности |
+|---------|---------|----------------|
+| 0 | Широкий, поздний | ~шаг 5.3 |
+| 1 | Ранний, острый   | ~шаг 1.5 |
+| 2 | Задержанный, узкий | ~шаг 3.7 |
 
-Causal interventions (LPIPS, VGG) confirm hypothesis H2: the effectiveness of a
-time-windowed feature steering correlates with the feature's activation peak —
-cluster 1 (early peak) responds strongest to early-step interventions
-(mid/early ratio = 0.627 vs 0.673–0.674 for clusters 0 and 2).
+Каузальные интервенции (LPIPS, VGG) подтверждают гипотезу Г2: эффективность
+временно́го управления признаком коррелирует с его профилем активации —
+кластер 1 (ранний пик) сильнее всего реагирует на вмешательства в ранних шагах
+(mid/early = 0.627 против 0.673–0.674 у кластеров 0 и 2).
 
-## License
+## Лицензия
 
 MIT
